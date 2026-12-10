@@ -93,6 +93,9 @@ export function WallPage() {
       const data = (await res.json()) as Board & { now?: string };
       const server = data.now ? Date.parse(data.now) : NaN;
       if (Number.isFinite(server)) skew.current = server - Date.now();
+      // Names come as typed in profiles ("siddhant", "RAHUL"): show them as "Siddhant", "Rahul".
+      const proper = (n: string) => n.replace(/\S+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+      data.bookings = (data.bookings ?? []).map((b) => ({ ...b, by: proper(b.by ?? '') }));
       setBoard(data);
       setNow(trueNow());
       setStatus('ok');
@@ -307,6 +310,13 @@ function Bookings({ board, now }: { board: Board | null; now: Date }) {
     const others = board.items.filter((i) => !pinned(i.name) && shown.some((b) => b.item === i.name));
     return [...rows, ...others];
   }, [board, shown]);
+  // The more instruments are booked, the slimmer every row and its text, so they all fit above the papers.
+  const n = items.length;
+  const dense =
+    n <= 2 ? { hood: 6.5, row: 6.5, gap: 0.7, name: 1.6, status: 1.15, who: 1.3, when: 1.05, purpose: true }
+    : n === 3 ? { hood: 5.4, row: 4.6, gap: 0.6, name: 1.35, status: 1.05, who: 1.15, when: 0.95, purpose: false }
+    : n === 4 ? { hood: 4.6, row: 3.8, gap: 0.5, name: 1.2, status: 0.95, who: 1.05, when: 0.88, purpose: false }
+    : { hood: 3.6, row: 2.8, gap: 0.35, name: 1.05, status: 0.85, who: 0.95, when: 0.8, purpose: false };
   const tomorrows = evening ? [] : (board?.bookings ?? []).filter((b) => b.date === board?.tomorrow).sort(byStart);
 
   const span = DAY_END - DAY_START;
@@ -346,36 +356,43 @@ function Bookings({ board, now }: { board: Board | null; now: Date }) {
           </div>
 
           {/* Rows share the panel's height, so three instruments fill it instead of huddling at the top. */}
-          <div className="flex-1 min-h-0 flex flex-col gap-[0.7rem]">
-            {items.map((it) => {
+          <div className="flex-1 min-h-0 flex flex-col" style={{ gap: `${dense.gap}rem` }}>
+            {items.map((it, rowIndex) => {
               const mine = shown.filter((b) => b.item === it.name);
               const live = mine.find((b) => hours(b.start) <= nowH && nowH < hours(b.end));
               const next = mine.find((b) => hours(b.start) > nowH);
+              const allDone = !evening && mine.length > 0 && !live && !next;
               return (
-                <div key={it.name} className="h-[6.5rem] shrink-0 grid grid-cols-[17rem_minmax(0,1fr)] gap-[0.9rem] items-stretch">
-                  <div className="min-w-0 flex flex-col justify-center gap-[0.35rem]">
+                <div key={it.name} className="shrink-0 grid grid-cols-[17rem_minmax(0,1fr)] gap-[0.9rem] items-stretch"
+                  style={{ height: `${rowIndex === 0 ? dense.hood : dense.row}rem` }}>
+                  <div className="min-w-0 flex flex-col justify-center gap-[0.3rem]">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-[0.95rem] h-[0.95rem] rounded-full shrink-0" style={{ background: it.color }} />
-                      <span className="text-[1.6rem] font-extrabold leading-tight tracking-tight break-words">{it.name}</span>
+                      <span className="font-extrabold leading-tight tracking-tight break-words" style={{ fontSize: `${dense.name}rem` }}>{it.name}</span>
                     </div>
-                    {live ? (
-                      <p className="text-[1.15rem] leading-tight">
-                        <span className="inline-block rounded-full bg-red-500/15 text-red-300 font-bold px-[0.6rem] py-[0.05rem] mr-2">In use</span>
-                        <span className="text-muted">{live.by} till {live.end}</span>
-                      </p>
-                    ) : mine.length === 0 ? (
-                      <p className="text-[1.15rem] leading-tight">
-                        <span className="inline-block rounded-full bg-emerald-500/15 text-emerald-300 font-bold px-[0.6rem] py-[0.05rem] mr-2">Available</span>
-                        <span className="text-muted">all day</span>
-                      </p>
-                    ) : (
-                      <p className="text-[1.15rem] leading-tight">
-                        <span className={`inline-block rounded-full font-bold px-[0.6rem] py-[0.05rem] mr-2 ${evening ? 'bg-white/10 text-ink' : 'bg-emerald-500/15 text-emerald-300'}`}>{evening ? 'Booked' : 'Available'}</span>
-                        <span className="text-muted">
-                          {next ? `next ${next.start} · ${next.by}` : 'rest of the day'}
-                        </span>
-                      </p>
-                    )}
+                    <p className="leading-tight truncate" style={{ fontSize: `${dense.status}rem` }}>
+                      {live ? (
+                        <>
+                          <span className="inline-block rounded-full bg-red-500/15 text-red-300 font-bold px-[0.6rem] py-[0.05rem] mr-2">In use</span>
+                          <span className="text-muted">{live.by} till {live.end}</span>
+                        </>
+                      ) : mine.length === 0 ? (
+                        <>
+                          <span className="inline-block rounded-full bg-emerald-500/15 text-emerald-300 font-bold px-[0.6rem] py-[0.05rem] mr-2">Available</span>
+                          <span className="text-muted">all day</span>
+                        </>
+                      ) : allDone ? (
+                        <>
+                          <span className="inline-block rounded-full bg-white/10 text-muted font-bold px-[0.6rem] py-[0.05rem] mr-2">Done</span>
+                          <span className="text-muted">for today</span>
+                        </>
+                      ) : (
+                        <>
+                          <span className={`inline-block rounded-full font-bold px-[0.6rem] py-[0.05rem] mr-2 ${evening ? 'bg-white/10 text-ink' : 'bg-emerald-500/15 text-emerald-300'}`}>{evening ? 'Booked' : 'Available'}</span>
+                          <span className="text-muted">{next ? `next ${next.start} · ${next.by}` : 'rest of the day'}</span>
+                        </>
+                      )}
+                    </p>
                   </div>
 
                   <div className="relative rounded-2xl bg-white/[0.035] overflow-hidden">
@@ -389,7 +406,7 @@ function Bookings({ board, now }: { board: Board | null; now: Date }) {
                       const width = Math.max(4, ((Math.min(DAY_END, hours(b.end)) - start) / span) * 100);
                       const isLive = b === live;
                       const done = hours(b.end) <= nowH;
-                      const narrow = width < 22;
+                      const narrow = width < 13.5; // under about two hours the name no longer fits inside the block
                       const labelRight = left + width < 72;
                       return (
                         <div key={i} className="contents">
@@ -397,16 +414,20 @@ function Bookings({ board, now }: { board: Board | null; now: Date }) {
                             style={{ left: `${left}%`, width: `${width}%`, background: it.color, opacity: done ? 0.35 : 1, boxShadow: isLive ? '0 0 0 0.22rem #fff, 0 0 1.6rem rgba(255,255,255,0.3)' : undefined }}>
                             {!narrow && (
                               <>
-                                <span className="text-[1.3rem] font-extrabold leading-tight truncate">{b.by}</span>
-                                <span className="text-[1.05rem] font-semibold leading-tight truncate opacity-75 tabular-nums">{b.start}–{b.end}{b.purpose ? ` · ${b.purpose}` : ''}</span>
+                                <span className="font-extrabold leading-tight truncate" style={{ fontSize: `${dense.who}rem` }}>{b.by}</span>
+                                <span className="font-semibold leading-tight truncate opacity-75 tabular-nums" style={{ fontSize: `${dense.when}rem` }}>
+                                  {b.start}–{b.end}{b.purpose && dense.purpose ? ` · ${b.purpose}` : ''}
+                                </span>
                               </>
                             )}
                           </div>
-                          {narrow && (
+                          {narrow && !done && (
                             <div className={`absolute top-0 bottom-0 flex flex-col justify-center gap-[0.1rem] max-w-[40%] ${labelRight ? '' : 'items-end text-right'}`}
                               style={labelRight ? { left: `calc(${left + width}% + 0.8rem)`, opacity: done ? 0.5 : 1 } : { right: `calc(${100 - left}% + 0.8rem)`, opacity: done ? 0.5 : 1 }}>
-                              <span className="text-[1.3rem] font-extrabold leading-tight truncate max-w-full">{b.by}</span>
-                              <span className="text-[1.05rem] text-muted leading-tight truncate max-w-full tabular-nums">{b.start}–{b.end}{b.purpose ? ` · ${b.purpose}` : ''}</span>
+                              <span className="font-extrabold leading-tight truncate max-w-full" style={{ fontSize: `${dense.who}rem` }}>{b.by}</span>
+                              <span className="text-muted leading-tight truncate max-w-full tabular-nums" style={{ fontSize: `${dense.when}rem` }}>
+                                {b.start}–{b.end}{b.purpose && dense.purpose ? ` · ${b.purpose}` : ''}
+                              </span>
                             </div>
                           )}
                         </div>
