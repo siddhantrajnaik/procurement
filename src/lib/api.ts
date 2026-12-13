@@ -152,6 +152,7 @@ function toUser(row: any): User | null {
     email: r.email,
     department: r.department,
     birthday: r.birthday ?? null,
+    leftAt: r.left_at ?? null,
   };
 }
 
@@ -252,10 +253,18 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
 
 // ------------------------------------------------------------------ reads
 
+// Migration 0038 adds profiles.left_at; until it is run, read profiles without it.
+let leftAtAvailable = true;
+
 export async function fetchUsers(): Promise<User[]> {
-  const data = unwrap(
-    await supabase.from('profiles').select(PROFILE_FIELDS).order('name', { ascending: true })
-  );
+  let result: { data: unknown[] | null; error: { message: string; code?: string } | null } = leftAtAvailable
+    ? await supabase.from('profiles').select('id, handle, name, role, accent, email, department, birthday, left_at').order('name', { ascending: true })
+    : await supabase.from('profiles').select(PROFILE_FIELDS).order('name', { ascending: true });
+  if (leftAtAvailable && isMissingSchemaError(result.error)) {
+    leftAtAvailable = false;
+    result = await supabase.from('profiles').select(PROFILE_FIELDS).order('name', { ascending: true });
+  }
+  const data = unwrap(result);
   return (data as any[]).map((r) => toUser(r)!).filter(Boolean);
 }
 
@@ -728,6 +737,17 @@ export async function addLabMember(
     throw new Error(error.message);
   }
   return data as string;
+}
+
+/** Marks a lab member as having left (or brings them back). Needs the admin PIN and migration 0038. */
+export async function setMemberLeft(pin: string, userId: string, left: boolean): Promise<void> {
+  const { error } = await supabase.rpc('set_member_left', { pin, p_id: userId, p_left: left });
+  if (error) {
+    if (/set_member_left|function .* does not exist|could not find the function/i.test(error.message)) {
+      throw new Error('Removing members needs a one-time database update (migration 0038).');
+    }
+    throw new Error(error.message);
+  }
 }
 
 export const STATUS_LABELS: Record<PurchaseStatus, string> = {

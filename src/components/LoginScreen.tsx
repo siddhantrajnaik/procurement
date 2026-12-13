@@ -19,9 +19,10 @@ export const LoginScreen: React.FC = () => {
 
   // The PI is deliberately absent: she reaches her own screen by her own link,
   // and listing her here would put her behind the PIN the whole lab knows.
-  const admins = allUsers.filter((u) => u.role === 'procurement_incharge');
-  const labMembers = allUsers.filter((u) => u.role === 'lab_member');
-  const guests = allUsers.filter((u) => u.role === 'guest');
+  // People who have left the lab are not offered on the login screen.
+  const admins = allUsers.filter((u) => u.role === 'procurement_incharge' && !u.leftAt);
+  const labMembers = allUsers.filter((u) => u.role === 'lab_member' && !u.leftAt);
+  const guests = allUsers.filter((u) => u.role === 'guest' && !u.leftAt);
 
   // The visitor QR code on the wall screen links to #/visit: skip the lab-member
   // list and go straight to the visitor sign-in. The hash is cleared first so

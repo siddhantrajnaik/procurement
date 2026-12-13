@@ -34,6 +34,8 @@ export interface User {
   email: string | null;
   department: string | null;
   birthday: string | null;
+  /** Set when the person has left the lab: they leave the login screen and lists, their history stays. */
+  leftAt?: string | null;
 }
 
 export interface Quotation {

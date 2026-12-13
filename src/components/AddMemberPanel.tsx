@@ -19,6 +19,28 @@ export const AddMemberPanel: React.FC = () => {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [changing, setChanging] = useState<string | null>(null);
+
+  const members = allUsers.filter((u) => u.role === 'lab_member' && !u.leftAt);
+  const leftLab = allUsers.filter((u) => u.role === 'lab_member' && u.leftAt);
+
+  // Remove (left the lab) or bring back. Nothing they did is deleted.
+  const setLeft = async (u: { id: string; name: string }, left: boolean) => {
+    if (changing) return;
+    if (!pin) return setError('Enter the admin PIN first.');
+    if (left && !window.confirm(`Remove ${u.name} from the lab list? Their past purchases and bookings stay.`)) return;
+    setChanging(u.id);
+    setError('');
+    try {
+      await api.setMemberLeft(pin, u.id, left);
+      await reloadUsers();
+      showToast(left ? `${u.name} removed from the lab list.` : `${u.name} is back in the lab list.`, 'success');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update them. Try again.');
+    } finally {
+      setChanging(null);
+    }
+  };
 
   const cleanName = name.trim().replace(/\s+/g, ' ');
   const duplicate = cleanName.length > 1 && allUsers.some((u) => u.name.toLowerCase() === cleanName.toLowerCase());
@@ -51,10 +73,10 @@ export const AddMemberPanel: React.FC = () => {
     <form onSubmit={add} className="bg-[#1E1E1E] border border-[#2A2A2A] rounded-xl p-4 space-y-3">
       <div className="flex items-center gap-2">
         <UserPlus className="w-4 h-4 text-blue-400 shrink-0" />
-        <h2 className="text-sm font-bold text-white flex-1">Add a lab member</h2>
+        <h2 className="text-sm font-bold text-white flex-1">Lab members</h2>
       </div>
       <p className="text-[11px] text-gray-400">
-        For a new PhD student, postdoc or project staff. They join as a lab member and can log in by tapping their name.
+        Add a new PhD student, postdoc or project staff, or remove someone who has left. Removing keeps their past purchases and bookings.
       </p>
 
       <div className="flex items-center gap-3">
@@ -104,7 +126,7 @@ export const AddMemberPanel: React.FC = () => {
         inputMode="numeric"
         value={pin}
         onChange={(e) => { setPin(e.target.value); setError(''); }}
-        placeholder="Admin PIN"
+        placeholder="Admin PIN (needed to add or remove)"
         aria-label="Admin PIN"
         autoComplete="off"
         className="w-full bg-[#121212] border border-[#2A2A2A] rounded-lg px-3 py-2.5 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-blue-400/60"
@@ -121,6 +143,47 @@ export const AddMemberPanel: React.FC = () => {
       >
         {busy ? 'Adding…' : 'Add member'}
       </button>
+
+      <div className="border-t border-[#2A2A2A] pt-3 space-y-1.5">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">In the lab ({members.length})</p>
+        {members.map((u) => (
+          <div key={u.id} className="flex items-center gap-2.5 py-1">
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${avatarClasses(u.accent)}`}>
+              {initialOf(u.name, u.handle)}
+            </div>
+            <span className="flex-1 min-w-0 truncate text-sm text-gray-200">{u.name}</span>
+            <button
+              type="button"
+              onClick={() => void setLeft(u, true)}
+              disabled={changing !== null}
+              className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-red-300 bg-red-500/10 border border-red-500/20 disabled:opacity-50"
+            >
+              {changing === u.id ? 'Removing…' : 'Remove'}
+            </button>
+          </div>
+        ))}
+        {leftLab.length > 0 && (
+          <>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 pt-2">Left the lab ({leftLab.length})</p>
+            {leftLab.map((u) => (
+              <div key={u.id} className="flex items-center gap-2.5 py-1 opacity-70">
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${avatarClasses(u.accent)}`}>
+                  {initialOf(u.name, u.handle)}
+                </div>
+                <span className="flex-1 min-w-0 truncate text-sm text-gray-400">{u.name}</span>
+                <button
+                  type="button"
+                  onClick={() => void setLeft(u, false)}
+                  disabled={changing !== null}
+                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold text-gray-200 bg-[#2A2A2A] disabled:opacity-50"
+                >
+                  {changing === u.id ? 'Restoring…' : 'Restore'}
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+      </div>
     </form>
   );
 };

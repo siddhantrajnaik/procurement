@@ -102,7 +102,7 @@ function AssistantSheet({ onClose }: { onClose: () => void }) {
   // The model's tools read whatever the app has loaded at the moment they run.
   const snapRef = useRef<LabSnapshot | null>(null);
   snapRef.current = {
-    me: currentUser, users: allUsers, boxes, samples, outBySample, stock: inventoryItems,
+    me: currentUser, users: allUsers.filter((u) => !u.leftAt), boxes, samples, outBySample, stock: inventoryItems,
     inventoryLog: app.inventoryLog, purchases: app.purchases, activities: app.activities, equipment: app.equipment,
     bookableItems: app.bookableItems, bookings: app.bookings, vendors: app.vendors, lostFound: app.lostFoundItems, lists: app.labLists,
   };

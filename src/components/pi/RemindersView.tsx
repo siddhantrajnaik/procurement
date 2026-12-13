@@ -98,7 +98,7 @@ export const RemindersView: React.FC<{ onBack: () => void; reminders: PIReminder
 
   /** Everyone she might follow up with — the lab, minus herself and the guest login. */
   const members = useMemo<User[]>(
-    () => allUsers.filter((u) => u.role !== 'pi' && u.role !== 'guest'),
+    () => allUsers.filter((u) => u.role !== 'pi' && u.role !== 'guest' && !u.leftAt),
     [allUsers]
   );
 

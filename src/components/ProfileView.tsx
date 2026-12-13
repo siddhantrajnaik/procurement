@@ -83,6 +83,7 @@ export const ProfileView: React.FC = () => {
   ).length;
 
   const upcomingBirthdays = allUsers
+    .filter((u) => !u.leftAt)
     .filter((u) => u.birthday)
     .map((u) => {
       const today = new Date();
@@ -571,7 +572,7 @@ export const ProfileView: React.FC = () => {
               her here would land on a read-only dashboard whose only control is
               sign out. The login screen already excludes her for the same
               reason; this list was the half I missed. */}
-          {allUsers.filter((u) => u.role !== 'pi').map((u) => {
+          {allUsers.filter((u) => u.role !== 'pi' && !u.leftAt).map((u) => {
             const isAdmin = u.role === 'pi' || u.role === 'procurement_incharge';
             const handleClick = () => {
               if (u.id === currentUser.id) return;
