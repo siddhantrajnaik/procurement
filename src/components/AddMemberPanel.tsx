@@ -17,6 +17,7 @@ export const AddMemberPanel: React.FC = () => {
   const [email, setEmail] = useState('');
   const [accent, setAccent] = useState<AccentToken>('blue');
   const [pin, setPin] = useState('');
+  const [admin, setAdmin] = useState(true); // most of the lab are admins, so new people start the same way
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [changing, setChanging] = useState<string | null>(null);
@@ -59,7 +60,7 @@ export const AddMemberPanel: React.FC = () => {
     setBusy(true);
     setError('');
     try {
-      await api.addLabMember(pin, { name: cleanName, email: email.trim() || undefined, accent });
+      await api.addLabMember(pin, { name: cleanName, email: email.trim() || undefined, accent, admin });
       await reloadUsers();
       showToast(`${cleanName} added. They can now pick their name on the login screen.`, 'success');
       setName('');
@@ -123,6 +124,21 @@ export const AddMemberPanel: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <label className="flex items-start gap-2.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={admin}
+          onChange={(e) => setAdmin(e.target.checked)}
+          className="mt-0.5 w-4 h-4 accent-blue-500"
+        />
+        <span className="text-xs text-gray-300 leading-snug">
+          Admin, like the rest of the lab
+          <span className="block text-[11px] text-gray-500">
+            {admin ? 'Logs in with the admin PIN and can manage orders.' : 'Lab member: logs in by tapping their name, no PIN, no admin actions.'}
+          </span>
+        </span>
+      </label>
 
       <input
         type="password"

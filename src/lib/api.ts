@@ -721,7 +721,7 @@ export async function verifyAdminPin(pin: string): Promise<boolean> {
 /** Adds a new lab member (migration 0037). The database checks the admin PIN and always makes them a lab member. */
 export async function addLabMember(
   pin: string,
-  member: { name: string; email?: string; department?: string; accent?: string }
+  member: { name: string; email?: string; department?: string; accent?: string; admin?: boolean }
 ): Promise<string> {
   const { data, error } = await supabase.rpc('add_lab_member', {
     pin,
@@ -729,6 +729,7 @@ export async function addLabMember(
     p_email: member.email ?? null,
     p_department: member.department ?? 'Structural Biology Lab',
     p_accent: member.accent ?? 'slate',
+    p_admin: member.admin ?? false,
   });
   if (error) {
     if (/add_lab_member|function .* does not exist|could not find the function/i.test(error.message)) {
