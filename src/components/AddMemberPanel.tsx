@@ -11,7 +11,7 @@ const COLOURS: AccentToken[] = ['purple', 'blue', 'emerald', 'indigo', 'pink', '
 
 /** Lets the procurement in-charge add a new PhD student or postdoc. The database checks the admin PIN each time. */
 export const AddMemberPanel: React.FC = () => {
-  const { reloadUsers, allUsers } = useAuth();
+  const { reloadUsers, allUsers, currentUser } = useAuth();
   const { showToast } = useUI();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -21,8 +21,11 @@ export const AddMemberPanel: React.FC = () => {
   const [error, setError] = useState('');
   const [changing, setChanging] = useState<string | null>(null);
 
-  const members = allUsers.filter((u) => u.role === 'lab_member' && !u.leftAt);
-  const leftLab = allUsers.filter((u) => u.role === 'lab_member' && u.leftAt);
+  // Everyone except the PI, the guest account and yourself can be removed (most of the lab are admins, not lab members).
+  const removable = (u: { role: string; id: string }) =>
+    (u.role === 'lab_member' || u.role === 'procurement_incharge') && u.id !== currentUser?.id;
+  const members = allUsers.filter((u) => removable(u) && !u.leftAt);
+  const leftLab = allUsers.filter((u) => removable(u) && u.leftAt);
 
   // Remove (left the lab) or bring back. Nothing they did is deleted.
   const setLeft = async (u: { id: string; name: string }, left: boolean) => {
