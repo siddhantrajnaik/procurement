@@ -9,6 +9,7 @@ import { UserCheck, Store, Search, List, Sparkles, Wrench, CalendarClock, Cake, 
 import * as api from '../lib/api';
 import { VendorsView } from './VendorsView';
 import { WallNoticePanel } from './WallNoticePanel';
+import { AddMemberPanel } from './AddMemberPanel';
 import { useReadOnly } from '../lib/useReadOnly';
 import { LostFoundView } from './LostFoundView';
 import { ListsView } from './ListsView';
@@ -274,6 +275,9 @@ export const ProfileView: React.FC = () => {
       </div>
 
       {/* A line for the lab's wall screen */}
+      {/* Only Siddhant adds new lab members (new PhD students and postdocs) */}
+      {currentUser.handle === 'siddhant' && <AddMemberPanel />}
+
       <WallNoticePanel readOnly={readOnly} />
 
       {/* Upcoming Birthdays */}
