@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import { ChevronDown, UserPlus } from 'lucide-react';
 import * as api from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
@@ -19,6 +19,7 @@ export const AddMemberPanel: React.FC = () => {
   const [pin, setPin] = useState('');
   const [admin, setAdmin] = useState(true); // most of the lab are admins, so new people start the same way
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false); // a dropdown: closed until tapped
   const [error, setError] = useState('');
   const [changing, setChanging] = useState<string | null>(null);
 
@@ -75,10 +76,19 @@ export const AddMemberPanel: React.FC = () => {
 
   return (
     <form onSubmit={add} className="bg-[#1E1E1E] border border-[#2A2A2A] rounded-xl p-4 space-y-3">
-      <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="w-full flex items-center gap-2 text-left"
+      >
         <UserPlus className="w-4 h-4 text-blue-400 shrink-0" />
         <h2 className="text-sm font-bold text-white flex-1">Lab members</h2>
-      </div>
+        <span className="text-[11px] text-gray-500 tabular-nums">{members.length} in the lab</span>
+        <ChevronDown className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+      <>
       <p className="text-[11px] text-gray-400">
         Add a new PhD student, postdoc or project staff, or remove someone who has left. Removing keeps their past purchases and bookings.
       </p>
@@ -203,6 +213,8 @@ export const AddMemberPanel: React.FC = () => {
           </>
         )}
       </div>
+      </>
+      )}
     </form>
   );
 };
