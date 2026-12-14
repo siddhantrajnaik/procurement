@@ -562,6 +562,25 @@ export const ProfileView: React.FC = () => {
         </span>
       </button>
 
+      {/* Lab Data: the lab's own data server (files and results), opened in a new tab */}
+      <a
+        href="https://web.iitd.ac.in/~blz258027/mblab/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="w-full bg-[#1E1E1E] p-4 rounded-xl border border-[#2A2A2A] hover:border-primary/40 transition-colors flex items-center gap-3 group"
+      >
+        <div className="w-10 h-10 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center group-hover:bg-sky-500/20 transition-colors">
+          <span className="material-symbols-outlined text-sky-400 text-[20px]">database</span>
+        </div>
+        <div className="flex-1 text-left">
+          <h3 className="font-bold text-white text-sm">Lab Data</h3>
+          <p className="text-[11px] text-gray-400">The lab's data server: files, results and shared storage</p>
+        </div>
+        <span className="material-symbols-outlined text-gray-500 text-[20px] group-hover:text-gray-300 transition-colors">
+          open_in_new
+        </span>
+      </a>
+
       {/* User switcher */}
       <div className="bg-[#1E1E1E] p-4 rounded-xl border border-[#2A2A2A] space-y-3">
         <div className="flex items-center justify-between">
