@@ -31,13 +31,15 @@ interface UIContextType {
 const UIContext = createContext<UIContextType | undefined>(undefined);
 
 export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeTab, setActiveTabState] = useState<TabType>('home');
+  // Opened as the "MB Bookings" app (?app=bookings): start on Profile with the booking screen already open.
+  const bookingsApp = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('app') === 'bookings';
+  const [activeTab, setActiveTabState] = useState<TabType>(bookingsApp ? 'profile' : 'home');
   const [tabResetNonce, setTabResetNonce] = useState(0);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [toast, setToast] = useState<ToastInfo | null>(null);
-  const [pendingProfileView, setPendingProfileView] = useState<string | null>(null);
+  const [pendingProfileView, setPendingProfileView] = useState<string | null>(bookingsApp ? 'bookings' : null);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastSeq = useRef(0);
