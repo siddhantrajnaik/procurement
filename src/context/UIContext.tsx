@@ -32,7 +32,7 @@ const UIContext = createContext<UIContextType | undefined>(undefined);
 
 export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Opened as the "MB Bookings" app (?app=bookings): start on Profile with the booking screen already open.
-  const bookingsApp = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('app') === 'bookings';
+  const bookingsApp = typeof window !== 'undefined' && (/\/book\/(index\.html)?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('app') === 'bookings');
   const [activeTab, setActiveTabState] = useState<TabType>(bookingsApp ? 'profile' : 'home');
   const [tabResetNonce, setTabResetNonce] = useState(0);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);

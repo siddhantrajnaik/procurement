@@ -42,6 +42,9 @@ const SUB_VIEWS = {
 
 type SubView = keyof typeof SUB_VIEWS;
 
+/** True while the MB Bookings app (?app=bookings) should show the booking screen; cleared when the person goes Back. */
+let bookingsAppHome = typeof window !== 'undefined' && (/\/book\/(index\.html)?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get('app') === 'bookings');
+
 export const ProfileView: React.FC = () => {
   const { purchases, inventoryItems, vendors, lostFoundItems, labLists, equipment, bookableItems, bookings } = useApp();
   const { currentUser, allUsers, login, verifyAdminPin, patchUser } = useAuth();
@@ -50,7 +53,9 @@ export const ProfileView: React.FC = () => {
   const [pendingAdmin, setPendingAdmin] = useState<User | null>(null);
   const [pin, setPin] = useState('');
   const [isChecking, setIsChecking] = useState(false);
-  const [activeView, setActiveView] = useState<SubView | null>(null);
+  // In the MB Bookings app the booking screen is home. It survives the profile being rebuilt while the app loads,
+  // and stays until the person presses Back themselves.
+  const [activeView, setActiveView] = useState<SubView | null>(() => (bookingsAppHome ? 'bookings' : null));
   const [editingBirthday, setEditingBirthday] = useState(false);
   const [birthdayInput, setBirthdayInput] = useState('');
   const [savingBirthday, setSavingBirthday] = useState(false);
@@ -126,7 +131,7 @@ export const ProfileView: React.FC = () => {
 
   if (activeView) {
     const SubViewComponent = SUB_VIEWS[activeView];
-    return <SubViewComponent onBack={() => setActiveView(null)} />;
+    return <SubViewComponent onBack={() => { bookingsAppHome = false; setActiveView(null); }} />;
   }
 
   return (

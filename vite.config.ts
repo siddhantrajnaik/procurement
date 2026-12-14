@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
           main: path.resolve(__dirname, 'index.html'),
           vendor: path.resolve(__dirname, 'vendor.html'),
           wall: path.resolve(__dirname, 'wall.html'),
+          book: path.resolve(__dirname, 'book/index.html'),
         },
         output: {
           manualChunks: {

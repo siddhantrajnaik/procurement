@@ -32,7 +32,7 @@
       "name": "Bookings",
       "short_name": "Bookings",
       "description": "Book the hood and lab instruments",
-      "url": "./?app=bookings",
+      "url": "./book/",
       "icons": [
         {
           "src": "book-icon-192.png",
