@@ -32,8 +32,8 @@ const T = {
     welcomeBody: 'We are the Structural Virology Lab at IIT Delhi. We put up the things we need to buy here. If you sell any of them, send us your rate.',
     safe: ['No login, no sign-up', 'No payment on this page', 'Your rate comes straight to us on WhatsApp or email'],
     showList: 'Show me the list',
-    saveHint: "Save this page on your phone. Next time just tap the icon, you won't need to scan.",
-    saveBtn: 'Save to phone',
+    saveHint: "Install this page as an app on your phone. Next time just tap the icon, you won't need to scan.",
+    saveBtn: 'Install the app',
     notNow: 'Not now',
     listTitle: 'What we need right now',
     listHintWa: 'Tap the green button on an item to send us your rate.',
@@ -55,10 +55,24 @@ const T = {
     leaveNumber: 'Leave your number',
     offer: 'Have a discount or a new product? Tell us',
     what: 'What is this page?',
-    iosTitle: 'Save to your iPhone',
-    iosSteps: ['Tap the Share button at the bottom (the box with an arrow).', "Scroll down and tap 'Add to Home Screen'.", "Tap 'Add'. The MB Lab icon is now on your phone."],
-    otherTitle: 'Save to your phone',
-    otherSteps: ['Tap the ⋮ menu at the top right of your browser.', "Tap 'Add to Home screen' or 'Install app'.", 'The MB Lab icon is now on your phone.'],
+    installTitle: 'Install the app on your phone',
+    installIntro: 'It takes 10 seconds. Next time just tap the MB Lab Orders icon, no scanning needed.',
+    installNow: 'Install now',
+    android: 'Android',
+    iphone: 'iPhone',
+    androidSteps: [
+      'Open this page in Chrome.',
+      'Tap the ⋮ (three dots) at the top right.',
+      "Tap 'Install app' or 'Add to Home screen'.",
+      "Tap 'Install'. The MB Lab Orders icon appears on your home screen.",
+    ],
+    iosSteps: [
+      'Open this page in Safari.',
+      'Tap the Share button at the bottom (a box with an arrow pointing up).',
+      "Scroll down and tap 'Add to Home Screen'.",
+      "Tap 'Add' at the top right. The MB Lab Orders icon appears on your home screen.",
+    ],
+    installAfter: 'The list in the app updates by itself. You never need to download it again.',
     ok: 'OK',
     copied: 'Copied',
     copy: 'Copy',
@@ -89,8 +103,8 @@ const T = {
     welcomeBody: 'हम आईआईटी दिल्ली की स्ट्रक्चरल वायरोलॉजी लैब हैं। जो सामान हमें खरीदना होता है, वो हम यहाँ डालते हैं। अगर आप इनमें से कुछ बेचते हैं, तो हमें अपना रेट भेजिए।',
     safe: ['कोई लॉगिन या साइन-अप नहीं', 'इस पेज पर कोई पेमेंट नहीं', 'आपका रेट सीधे हमें WhatsApp या ईमेल पर आता है'],
     showList: 'लिस्ट दिखाइए',
-    saveHint: 'इस पेज को फ़ोन में सेव कर लीजिए। अगली बार बस आइकन दबाइए, स्कैन नहीं करना पड़ेगा।',
-    saveBtn: 'फ़ोन में सेव करें',
+    saveHint: 'इस पेज को फ़ोन में ऐप की तरह इंस्टॉल कर लीजिए। अगली बार बस आइकन दबाइए, स्कैन नहीं करना पड़ेगा।',
+    saveBtn: 'ऐप इंस्टॉल करें',
     notNow: 'अभी नहीं',
     listTitle: 'हमें अभी क्या चाहिए',
     listHintWa: 'जिस सामान का रेट देना है, उसका हरा बटन दबाइए।',
@@ -112,10 +126,24 @@ const T = {
     leaveNumber: 'अपना नंबर दीजिए',
     offer: 'कोई छूट या नया प्रोडक्ट है? बताइए',
     what: 'यह पेज क्या है?',
-    iosTitle: 'iPhone में सेव करें',
-    iosSteps: ['नीचे शेयर बटन दबाइए (तीर वाला डिब्बा)।', "नीचे जाकर 'Add to Home Screen' दबाइए।", "'Add' दबाइए। एमबी लैब का आइकन आपके फ़ोन में आ जाएगा।"],
-    otherTitle: 'फ़ोन में सेव करें',
-    otherSteps: ['ब्राउज़र में ऊपर दाईं ओर ⋮ मेन्यू दबाइए।', "'Add to Home screen' या 'Install app' दबाइए।", 'एमबी लैब का आइकन आपके फ़ोन में आ जाएगा।'],
+    installTitle: 'फ़ोन में ऐप इंस्टॉल करें',
+    installIntro: 'बस 10 सेकंड लगेंगे। अगली बार सिर्फ़ MB Lab Orders का आइकन दबाइए, स्कैन नहीं करना पड़ेगा।',
+    installNow: 'अभी इंस्टॉल करें',
+    android: 'Android',
+    iphone: 'iPhone',
+    androidSteps: [
+      'यह पेज Chrome में खोलिए।',
+      'ऊपर दाईं ओर ⋮ (तीन बिंदु) दबाइए।',
+      "'Install app' या 'Add to Home screen' दबाइए।",
+      "'Install' दबाइए। MB Lab Orders का आइकन आपकी होम स्क्रीन पर आ जाएगा।",
+    ],
+    iosSteps: [
+      'यह पेज Safari में खोलिए।',
+      'नीचे शेयर बटन दबाइए (ऊपर तीर वाला डिब्बा)।',
+      "नीचे जाकर 'Add to Home Screen' दबाइए।",
+      "ऊपर दाईं ओर 'Add' दबाइए। MB Lab Orders का आइकन आपकी होम स्क्रीन पर आ जाएगा।",
+    ],
+    installAfter: 'ऐप में लिस्ट अपने आप अपडेट होती है। दोबारा कुछ डाउनलोड नहीं करना पड़ेगा।',
     ok: 'ठीक है',
     copied: 'कॉपी हो गया',
     copy: 'कॉपी',
@@ -175,7 +203,8 @@ function mailHref(email: string, item: Item): string {
 // ---------------------------------------------------------------- page
 
 export function VendorPage() {
-  const [lang, setLangState] = useState<Lang>(() => (read(LANG_KEY) === 'en' ? 'en' : 'hi'));
+  // English first; Hindi only once a vendor has picked it.
+  const [lang, setLangState] = useState<Lang>(() => (read(LANG_KEY) === 'hi' ? 'hi' : 'en'));
   const t: Words = T[lang];
   const setLang = (l: Lang) => { setLangState(l); write(LANG_KEY, l); };
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -185,7 +214,7 @@ export function VendorPage() {
   const [form, setForm] = useState<FormKind | null>(null);
   const [query, setQuery] = useState('');
   const [viewer, setViewer] = useState<{ url: string; title: string } | null>(null);
-  const [steps, setSteps] = useState<'ios' | 'other' | null>(null);
+  const [guide, setGuide] = useState(false);
   const [saveDismissed, setSaveDismissed] = useState(() => read(SAVE_DISMISSED_KEY) === '1');
   const installer = useInstallPrompt();
 
@@ -215,7 +244,7 @@ export function VendorPage() {
   // Android Chrome gives us a real install button; iPhone and others get the steps.
   const save = () => {
     if (installer.canInstall) void installer.install();
-    else setSteps(isIos() ? 'ios' : 'other');
+    else setGuide(true);
   };
   const offerSave = !isStandalone();
   const showSaveBanner = offerSave && !saveDismissed && !welcome;
@@ -225,7 +254,7 @@ export function VendorPage() {
 
   const langSwitch = (
     <div className="inline-flex rounded-full border border-line bg-card p-0.5 text-[13px] font-semibold" role="group" aria-label="Language">
-      {(['hi', 'en'] as Lang[]).map((l) => (
+      {(['en', 'hi'] as Lang[]).map((l) => (
         <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
           className={`min-h-9 px-3 rounded-full transition-colors ${lang === l ? 'bg-accent text-white' : 'text-muted'}`}>
           {l === 'hi' ? 'हिंदी' : 'English'}
@@ -269,7 +298,7 @@ export function VendorPage() {
             )}
           </div>
         </main>
-        {steps && <SaveSteps kind={steps} t={t} onClose={() => setSteps(null)} />}
+        {guide && <InstallDialog t={t} onClose={() => setGuide(false)} />}
       </div>
     );
   }
@@ -352,12 +381,25 @@ export function VendorPage() {
           </button>
         </section>
 
+        {offerSave && (
+          <section aria-labelledby="install" className="rounded-2xl border border-line bg-card p-5 flex flex-col gap-4">
+            <div className="flex items-start gap-3">
+              <Smartphone className="w-6 h-6 text-accent shrink-0 mt-0.5" />
+              <div className="flex flex-col gap-1">
+                <h2 id="install" className="text-[19px] font-bold leading-snug">{t.installTitle}</h2>
+                <p className="text-[15px] leading-snug text-muted">{t.installIntro}</p>
+              </div>
+            </div>
+            {installer.canInstall && (
+              <button type="button" onClick={() => void installer.install()} className="min-h-12 rounded-xl bg-accent text-white text-[16px] font-bold">
+                {t.installNow}
+              </button>
+            )}
+            <InstallSteps t={t} />
+          </section>
+        )}
+
         <div className="flex flex-col items-center gap-3 pb-2">
-          {offerSave && !showSaveBanner && (
-            <button type="button" onClick={save} className="min-h-11 px-4 text-[15px] text-accent font-semibold inline-flex items-center gap-2">
-              <Smartphone className="w-4 h-4" /> {t.saveBtn}
-            </button>
-          )}
           <button type="button" onClick={() => setWelcome(true)} className="min-h-11 px-4 text-[14px] text-muted underline underline-offset-4">
             {t.what}
           </button>
@@ -366,7 +408,7 @@ export function VendorPage() {
 
       {form && <FormSheet kind={form} t={t} onClose={() => setForm(null)} />}
       {viewer && <PhotoViewer url={viewer.url} title={viewer.title} t={t} onClose={() => setViewer(null)} />}
-      {steps && <SaveSteps kind={steps} t={t} onClose={() => setSteps(null)} />}
+      {guide && <InstallDialog t={t} onClose={() => setGuide(false)} />}
     </div>
   );
 }
@@ -450,21 +492,43 @@ function ItemCard({ item, t, quoteEmail, whatsappNumber, onPhoto }: {
   );
 }
 
-function SaveSteps({ kind, t, onClose }: { kind: 'ios' | 'other'; t: Words; onClose: () => void }) {
-  const steps = kind === 'ios' ? t.iosSteps : t.otherSteps;
+// Android / iPhone tabs, opened on the phone the vendor is holding.
+function InstallSteps({ t }: { t: Words }) {
+  const [os, setOs] = useState<'android' | 'ios'>(() => (isIos() ? 'ios' : 'android'));
+  const steps = os === 'ios' ? t.iosSteps : t.androidSteps;
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={kind === 'ios' ? t.iosTitle : t.otherTitle}>
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-2 rounded-xl border border-line bg-paper p-1 text-[15px] font-semibold" role="group" aria-label={t.installTitle}>
+        {(['android', 'ios'] as const).map((o) => (
+          <button key={o} type="button" onClick={() => setOs(o)} aria-pressed={os === o}
+            className={`min-h-10 rounded-lg transition-colors ${os === o ? 'bg-accent text-white' : 'text-muted'}`}>
+            {o === 'ios' ? t.iphone : t.android}
+          </button>
+        ))}
+      </div>
+      <ol className="flex flex-col gap-3.5">
+        {steps.map((s, i) => (
+          <li key={s} className="flex items-start gap-3 text-[16px] leading-snug">
+            <span className="w-8 h-8 rounded-full bg-accent text-white font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+            <span className="pt-1">{s}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="text-[14px] text-muted">{t.installAfter}</p>
+    </div>
+  );
+}
+
+function InstallDialog({ t, onClose }: { t: Words; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t.installTitle}>
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-card border border-line rounded-t-2xl sm:rounded-2xl p-6 pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-5">
-        <h2 className="text-[22px] font-bold">{kind === 'ios' ? t.iosTitle : t.otherTitle}</h2>
-        <ol className="flex flex-col gap-4">
-          {steps.map((s, i) => (
-            <li key={s} className="flex items-start gap-3 text-[17px] leading-snug">
-              <span className="w-8 h-8 rounded-full bg-accent text-white font-bold flex items-center justify-center shrink-0">{i + 1}</span>
-              <span className="pt-0.5">{s}</span>
-            </li>
-          ))}
-        </ol>
+      <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-card border border-line rounded-t-2xl sm:rounded-2xl p-6 pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[22px] font-bold">{t.installTitle}</h2>
+          <p className="text-[15px] text-muted leading-snug">{t.installIntro}</p>
+        </div>
+        <InstallSteps t={t} />
         <button type="button" onClick={onClose} className="min-h-12 rounded-xl bg-accent text-white text-[17px] font-bold">{t.ok}</button>
       </div>
     </div>
