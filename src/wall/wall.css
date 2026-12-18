@@ -40,7 +40,7 @@
 .thought-flip { animation: thought-flip 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); backface-visibility: hidden; }
 @keyframes thought-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-8%, 6%) scale(1.12); } }
 .thought-glow { background: radial-gradient(closest-side, rgba(255, 107, 74, 0.16), transparent 70%); animation: thought-drift 14s ease-in-out infinite; }
-/* the song card's record: a slow turn, slower than a real 33 so it stays calm on the wall */
-@keyframes vinyl-spin { to { transform: rotate(360deg); } }
-.vinyl-spin { animation: vinyl-spin 12s linear infinite; will-change: transform; backface-visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .vinyl-spin { animation: none; } }
+/* Only a soft band of light turns; the grooves and the cover stay still, since turning fine detail made it sparkle. */
+@keyframes vinyl-sheen { to { transform: rotate(360deg); } }
+.vinyl-sheen { animation: vinyl-sheen 10s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .vinyl-sheen { animation: none; } }

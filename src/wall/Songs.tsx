@@ -376,18 +376,17 @@ export function SongSlide({ song }: { song: TodaySong }) {
   return (
     <div className="absolute inset-0 flex items-center gap-[1.2rem] pl-[1.1rem] pr-[1.2rem]" style={{ background: wash }}>
       <div className="relative h-[84%] aspect-square shrink-0">
-        {/* the record: grooves, the cover as its label, a spindle hole. Only the label turns: spinning the hairline
-            grooves made them shimmer on the wall's screen, and round grooves look the same at any angle anyway. */}
+        {/* the record: grooves, the cover as its label, a spindle hole. All of it stays still: turning fine detail made it sparkle on the wall's screen. */}
         <div className="absolute inset-0 rounded-full shadow-[0_0.6rem_1.6rem_rgba(0,0,0,0.55)]"
           style={{ background: 'repeating-radial-gradient(circle at 50% 50%, #101010 0 0.16rem, #1a1a1a 0.2rem 0.32rem, #101010 0.36rem), #111' }}>
           <div className="absolute inset-[26%] rounded-full overflow-hidden bg-paper ring-[0.2rem] ring-black/60">
-            {song.cover && <img src={song.cover} alt="" className="vinyl-spin w-full h-full object-cover" />}
+            {song.cover && <img src={song.cover} alt="" className="w-full h-full object-cover" />}
           </div>
           <div className="absolute left-1/2 top-1/2 w-[4%] h-[4%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a0a0a]" />
         </div>
-        {/* light catching the grooves stays still while the record turns, which is what makes it read as spinning */}
-        <div className="pointer-events-none absolute inset-0 rounded-full"
-          style={{ background: 'conic-gradient(from 20deg, transparent 0 8%, rgba(255,255,255,0.10) 13%, transparent 19% 52%, rgba(255,255,255,0.07) 63%, transparent 69%)' }} />
+        {/* a soft band of light sweeping round the grooves is what makes it read as playing */}
+        <div className="vinyl-sheen pointer-events-none absolute inset-0 rounded-full"
+          style={{ background: 'conic-gradient(from 20deg, transparent 0 4%, rgba(255,255,255,0.09) 13%, transparent 24% 52%, rgba(255,255,255,0.06) 63%, transparent 74%)' }} />
         {/* the tonearm resting on the outer grooves */}
         <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 overflow-visible" aria-hidden>
           <circle cx="96" cy="6" r="5.5" fill="#3a3a3a" stroke="#555" strokeWidth="1" />
