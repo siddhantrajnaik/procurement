@@ -271,10 +271,22 @@ export function dominantColour(url: string): Promise<RGB | null> {
   });
 }
 
-export function Songs({ now }: { now: Date }) {
+/** A song picked in the app for today (Profile > Wall songs), as the wall feed sends it. */
+export interface PickedSong { title: string; artist: string; album: string | null; year: string | null; cover_url: string | null }
+
+export interface TodaySong {
+  title: string;
+  artist: string;
+  details: string; // album · year
+  cover: string | null;
+  lang: 'en' | 'hi' | null; // null when it was picked by hand
+  reason: string; // the weather, e.g. "For a rainy day · 18°C"
+}
+
+/** Today's song: Siddhant's pick for the day if there is one, otherwise one from the lists above to suit the weather. */
+export function useTodaySong(now: Date, picked: PickedSong | null): TodaySong {
   const [wx, setWx] = useState<{ code: number; temp: number } | null>(null);
   const [found, setFound] = useState<Found | null>(null);
-  const [tint, setTint] = useState<RGB | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -296,65 +308,98 @@ export function Songs({ now }: { now: Date }) {
   const day = istDayNumber(now);
   const lang = day % 3 === 2 ? 'hi' : 'en';
   const list = mood[lang];
-  const song = list[day % list.length];
-  const songKey = `${song.t}|${song.a}`;
+  const auto = list[day % list.length];
+  const songKey = picked ? '' : `${auto.t}|${auto.a}`;
 
+  // Only the weather picks need a cover looked up; a hand pick already has one.
   useEffect(() => {
+    if (!songKey) return;
     let live = true;
     setFound(null);
-    lookup(song)
+    lookup(auto)
       .then((f) => { if (live) setFound(f); })
       .catch(() => { /* text only */ });
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songKey]);
 
+  const temp = wx ? ` · ${Math.round(wx.temp)}°C` : '';
+  if (picked) {
+    return {
+      title: picked.title,
+      artist: picked.artist,
+      details: [picked.album, picked.year].filter(Boolean).join(' · '),
+      cover: picked.cover_url,
+      lang: null,
+      reason: `${mood.label}${temp}`,
+    };
+  }
+  return {
+    title: auto.t,
+    artist: auto.a,
+    details: found ? [found.album, found.year].filter(Boolean).join(' · ') : '',
+    cover: found?.cover ?? null,
+    lang,
+    reason: `For ${/^[aeiou]/i.test(mood.label) ? 'an' : 'a'} ${mood.label.toLowerCase()}${temp}`,
+  };
+}
+
+/** The song slide: a record turning slowly with the cover as its label, washed in the cover's colour. Never plays. */
+export function SongSlide({ song }: { song: TodaySong }) {
+  const [tint, setTint] = useState<RGB | null>(null);
   useEffect(() => {
     let live = true;
     setTint(null);
-    if (found?.cover) void dominantColour(found.cover).then((c) => { if (live) setTint(c); });
+    if (song.cover) void dominantColour(song.cover).then((c) => { if (live) setTint(c); });
     return () => { live = false; };
-  }, [found?.cover]);
+  }, [song.cover]);
 
-  // A glassy wash of the cover's colour over the dark card: stronger in one corner, fading to the card's own dark.
-  const glass: React.CSSProperties | undefined = tint
-    ? (() => {
-        const top = Math.max(...tint);
-        const k = top > 190 ? 190 / top : 1; // keep it from going pastel so white text stays readable
-        const mean = (tint[0] + tint[1] + tint[2]) / 3;
-        // push the colour a little further from grey so a washed-out cover still gives a visible tint
-        const [r, g, b] = tint.map((v) => Math.max(0, Math.min(255, Math.round((mean + (v - mean) * 1.5) * k))));
-        return {
-          background: `linear-gradient(135deg, rgba(${r},${g},${b},0.55) 0%, rgba(${r},${g},${b},0.22) 55%, rgba(30,30,30,0.92) 100%), #1E1E1E`,
-          borderColor: `rgba(${r},${g},${b},0.35)`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,0.10), 0 0 2rem rgba(${r},${g},${b},0.10)`,
-        };
-      })()
-    : undefined;
+  // A glassy wash of the cover's colour, strongest behind the record, fading to the card's own dark.
+  const wash = (() => {
+    if (!tint) return 'linear-gradient(135deg, rgba(255,107,74,0.18), rgba(30,30,30,0.96) 70%), #1E1E1E';
+    const top = Math.max(...tint);
+    const k = top > 190 ? 190 / top : 1; // keep it from going pastel so white text stays readable
+    const mean = (tint[0] + tint[1] + tint[2]) / 3;
+    const [r, g, b] = tint.map((v) => Math.max(0, Math.min(255, Math.round((mean + (v - mean) * 1.5) * k))));
+    return `radial-gradient(circle at 18% 50%, rgba(${r},${g},${b},0.55), rgba(${r},${g},${b},0.18) 45%, rgba(30,30,30,0.97) 85%), #1E1E1E`;
+  })();
 
   return (
-    <section
-      className="rounded-3xl bg-card border border-line !p-[1rem] flex items-center gap-[1.1rem] min-w-0 min-h-0 transition-[background,border-color,box-shadow] duration-1000"
-      style={glass}
-      aria-label="Song for today"
-    >
-      {found?.cover ? (
-        <img src={found.cover} alt="" className="h-full max-h-[9.5rem] aspect-square rounded-xl object-cover bg-paper shrink-0" />
-      ) : (
-        <div className="h-full max-h-[9.5rem] aspect-square rounded-xl bg-paper border border-line shrink-0" aria-hidden />
-      )}
-      <div className="min-w-0 flex flex-col gap-[0.3rem]">
-        <p className="text-[1.05rem] font-bold uppercase tracking-[0.16em] text-muted truncate">Today's song</p>
-        <p className="text-[1.6rem] font-extrabold leading-tight line-clamp-2">{song.t}</p>
-        <p className="text-[1.15rem] text-ink/80 truncate">
-          <span className={`mr-2 rounded-full text-[0.8rem] font-bold px-[0.5rem] py-[0.05rem] ${lang === 'hi' ? 'bg-accent/15 text-accent' : 'bg-white/10 text-ink'}`}>{lang === 'hi' ? 'HI' : 'EN'}</span>
-          {song.a}
-        </p>
-        {found && (found.album || found.year) && (
-          <p className="text-[1rem] text-muted truncate">{[found.album, found.year, found.genre].filter(Boolean).join(' · ')}</p>
-        )}
-        <p className="text-[1rem] text-muted/80 truncate">For a {mood.label.toLowerCase()}{wx ? ` · ${Math.round(wx.temp)}°C` : ''}</p>
+    <div className="absolute inset-0 flex items-center gap-[1.2rem] pl-[1.1rem] pr-[1.2rem]" style={{ background: wash }}>
+      <div className="relative h-[84%] aspect-square shrink-0">
+        {/* the record: fine grooves, the cover as its label, a spindle hole */}
+        <div className="vinyl-spin absolute inset-0 rounded-full shadow-[0_0.6rem_1.6rem_rgba(0,0,0,0.55)]"
+          style={{ background: 'repeating-radial-gradient(circle at 50% 50%, #0c0c0c 0 0.11rem, #1b1b1b 0.11rem 0.2rem), #111' }}>
+          <div className="absolute inset-[26%] rounded-full overflow-hidden bg-paper ring-[0.2rem] ring-black/60">
+            {song.cover && <img src={song.cover} alt="" className="w-full h-full object-cover" />}
+          </div>
+          <div className="absolute left-1/2 top-1/2 w-[4%] h-[4%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a0a0a]" />
+        </div>
+        {/* light catching the grooves stays still while the record turns, which is what makes it read as spinning */}
+        <div className="pointer-events-none absolute inset-0 rounded-full"
+          style={{ background: 'conic-gradient(from 20deg, transparent 0 8%, rgba(255,255,255,0.10) 13%, transparent 19% 52%, rgba(255,255,255,0.07) 63%, transparent 69%)' }} />
+        {/* the tonearm resting on the outer grooves */}
+        <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 overflow-visible" aria-hidden>
+          <circle cx="96" cy="6" r="5.5" fill="#3a3a3a" stroke="#555" strokeWidth="1" />
+          <path d="M96 6 L88 44 L76 66" fill="none" stroke="#c9c9c9" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="70.5" y="63" width="9" height="6" rx="1.2" fill="#e6e6e6" transform="rotate(-30 75 66)" />
+        </svg>
       </div>
-    </section>
+
+      <div className="min-w-0 flex-1 flex flex-col gap-[0.25rem]">
+        <p className="text-[0.8rem] font-bold uppercase tracking-[0.14em] text-muted/70">Song for today</p>
+        <p className="text-[1.55rem] font-extrabold leading-tight text-ink line-clamp-2 break-words">{song.title}</p>
+        <p className="text-[1.1rem] text-ink/85 truncate">
+          {song.lang && (
+            <span className={`mr-2 rounded-full text-[0.75rem] font-bold px-[0.5rem] py-[0.05rem] align-middle ${song.lang === 'hi' ? 'bg-accent/15 text-accent' : 'bg-white/10 text-ink'}`}>
+              {song.lang === 'hi' ? 'HI' : 'EN'}
+            </span>
+          )}
+          {song.artist}
+        </p>
+        {song.details && <p className="text-[0.95rem] text-muted truncate">{song.details}</p>}
+        <p className="text-[0.95rem] text-muted/80 truncate">{song.reason}</p>
+      </div>
+    </div>
   );
 }

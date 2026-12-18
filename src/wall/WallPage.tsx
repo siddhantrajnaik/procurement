@@ -5,6 +5,7 @@ import { FitText } from './FitText';
 import { Papers } from './Papers';
 import { Science } from './Science';
 import { Thought } from './Thought';
+import type { PickedSong } from './Songs';
 import { Picture } from './Picture';
 import { Ticker } from './Ticker';
 import { announce, canPlay, quietHour, setSoundOn, soundOn, spokenTime } from './sound';
@@ -23,6 +24,7 @@ interface Board {
   items: { name: string; color: string; hood: boolean }[];
   motm?: { title: string; blurb: string; image: string } | null;
   quote?: { text: string; author: string } | null;
+  song?: PickedSong | null; // picked in the app for today (Profile > Wall songs)
   notice?: string | null;
   bookings: Booking[];
   orders: {
@@ -225,7 +227,7 @@ export function WallPage() {
           <Picture motm={board?.motm ?? null} />
         </aside>
         <Ticker />
-        <QrStrip now={now} quote={board?.quote ?? null} />
+        <QrStrip now={now} quote={board?.quote ?? null} song={board?.song ?? null} />
       </div>
     </div>
   );
@@ -563,12 +565,12 @@ function Alerts({ board }: { board: Board | null }) {
 
 // ---------------------------------------------------------------- QR codes
 
-function QrStrip({ now, quote }: { now: Date; quote: { text: string; author: string } | null }) {
+function QrStrip({ now, quote, song }: { now: Date; quote: { text: string; author: string } | null; song: PickedSong | null }) {
   const base = `${window.location.origin}${import.meta.env.BASE_URL}`;
   return (
     <div className="col-span-2 grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1.15fr)] gap-[1.1rem]">
       <QrCard title="Vendors" line="Scan to see what we need and send us a quote." url={`${base}vendor.html`} />
-      <Thought now={now} quote={quote} />
+      <Thought now={now} quote={quote} song={song} />
       <Science now={now} />
     </div>
   );

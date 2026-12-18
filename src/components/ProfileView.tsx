@@ -10,6 +10,7 @@ import * as api from '../lib/api';
 import { VendorsView } from './VendorsView';
 import { WallNoticePanel } from './WallNoticePanel';
 import { AddMemberPanel } from './AddMemberPanel';
+import { WallSongsPanel } from './WallSongsPanel';
 import { useReadOnly } from '../lib/useReadOnly';
 import { LostFoundView } from './LostFoundView';
 import { ListsView } from './ListsView';
@@ -285,6 +286,9 @@ export const ProfileView: React.FC = () => {
       {currentUser.handle === 'siddhant' && <AddMemberPanel />}
 
       <WallNoticePanel readOnly={readOnly} />
+
+      {/* Only Siddhant picks the wall screen's song of the day */}
+      {currentUser.handle === 'siddhant' && <WallSongsPanel />}
 
       {/* Upcoming Birthdays */}
       {upcomingBirthdays.length > 0 && (

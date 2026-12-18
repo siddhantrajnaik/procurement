@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
   const tomorrow = istDate(new Date(now.getTime() + 86_400_000));
   const soon = istDate(new Date(now.getTime() + 30 * 86_400_000));
 
-  const [items, bookings, orders, stock, equipment, maint, people, need, motm, quote, settings] = await Promise.all([
+  const [items, bookings, orders, stock, equipment, maint, people, need, motm, quote, settings, pick] = await Promise.all([
     db.from('bookable_items').select('id, name, color').order('name'),
     db.from('bookings').select('item_id, date, start_time, end_time, purpose, booked_by').eq('status', 'confirmed').in('date', [today, tomorrow]).order('start_time'),
     db.from('purchases').select('title, status, requested_by, created_at').in('status', ['waiting', 'quotes', 'ordered', 'transit', 'partial']).order('created_at', { ascending: false }).limit(60),
@@ -102,6 +102,8 @@ Deno.serve(async (req) => {
     getMotm(),
     getQuote(today),
     db.from('vendor_page_settings').select('wall_notice, wall_notice_until').eq('id', 1).maybeSingle(),
+    // The song picked for today in the app (migration 0041); none means the wall picks one by the weather.
+    db.from('wall_songs').select('title, artist, album, year, cover_url').eq('day', today).maybeSingle(),
   ]);
   if (items.error || bookings.error || orders.error) return json({ error: 'Could not load.' }, 500, h);
 
@@ -140,6 +142,7 @@ Deno.serve(async (req) => {
       motm,
       quote,
       notice,
+      song: pick.error || !pick.data ? null : pick.data,
       items: (items.data ?? []).map((i) => ({ name: i.name, color: i.color, hood: /hood/i.test(i.name) })),
       bookings: (bookings.data ?? []).map((b) => ({
         item: itemName.get(b.item_id as string) ?? '',

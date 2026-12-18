@@ -2425,6 +2425,28 @@ export async function setWallNotice(text: string | null, until: string | null): 
   if (!rows?.length) throw new Error('Settings are missing. Run migrations 0033 and 0036.');
 }
 
+/** A song picked for one day on the wall screen (migration 0041). `day` is YYYY-MM-DD. */
+export interface WallSong { day: string; title: string; artist: string; album: string | null; year: string | null; coverUrl: string | null }
+
+export async function fetchWallSongs(fromDay: string): Promise<WallSong[]> {
+  const rows = unwrap(
+    await supabase.from('wall_songs').select('day, title, artist, album, year, cover_url').gte('day', fromDay).order('day').limit(120)
+  ) as { day: string; title: string; artist: string; album: string | null; year: string | null; cover_url: string | null }[] | null;
+  return (rows ?? []).map((r) => ({ day: r.day, title: r.title, artist: r.artist, album: r.album, year: r.year, coverUrl: r.cover_url }));
+}
+
+export async function setWallSong(song: WallSong): Promise<void> {
+  unwrap(
+    await supabase.from('wall_songs').upsert({
+      day: song.day, title: song.title, artist: song.artist, album: song.album, year: song.year, cover_url: song.coverUrl,
+    })
+  );
+}
+
+export async function deleteWallSong(day: string): Promise<void> {
+  unwrap(await supabase.from('wall_songs').delete().eq('day', day));
+}
+
 export async function setVendorPageSettings(settings: VendorPageSettings): Promise<void> {
   const rows = unwrap(
     await supabase
