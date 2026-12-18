@@ -42,5 +42,5 @@
 .thought-glow { background: radial-gradient(closest-side, rgba(255, 107, 74, 0.16), transparent 70%); animation: thought-drift 14s ease-in-out infinite; }
 /* the song card's record: a slow turn, slower than a real 33 so it stays calm on the wall */
 @keyframes vinyl-spin { to { transform: rotate(360deg); } }
-.vinyl-spin { animation: vinyl-spin 9s linear infinite; will-change: transform; }
+.vinyl-spin { animation: vinyl-spin 12s linear infinite; will-change: transform; backface-visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .vinyl-spin { animation: none; } }

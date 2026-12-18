@@ -344,13 +344,22 @@ export function useTodaySong(now: Date, picked: PickedSong | null): TodaySong {
   };
 }
 
+const TINTS = new Map<string, RGB>(); // cover URL -> its colour, for this page load
+
 /** The song slide: a record turning slowly with the cover as its label, washed in the cover's colour. Never plays. */
 export function SongSlide({ song }: { song: TodaySong }) {
-  const [tint, setTint] = useState<RGB | null>(null);
+  // The slide is rebuilt each time it flips in; remembering the colour keeps it from flashing the plain wash first.
+  const [tint, setTint] = useState<RGB | null>(() => (song.cover ? TINTS.get(song.cover) ?? null : null));
   useEffect(() => {
+    if (!song.cover) { setTint(null); return; }
+    const known = TINTS.get(song.cover);
+    if (known) { setTint(known); return; }
     let live = true;
-    setTint(null);
-    if (song.cover) void dominantColour(song.cover).then((c) => { if (live) setTint(c); });
+    const url = song.cover;
+    void dominantColour(url).then((c) => {
+      if (c) TINTS.set(url, c);
+      if (live) setTint(c);
+    });
     return () => { live = false; };
   }, [song.cover]);
 
@@ -367,11 +376,12 @@ export function SongSlide({ song }: { song: TodaySong }) {
   return (
     <div className="absolute inset-0 flex items-center gap-[1.2rem] pl-[1.1rem] pr-[1.2rem]" style={{ background: wash }}>
       <div className="relative h-[84%] aspect-square shrink-0">
-        {/* the record: fine grooves, the cover as its label, a spindle hole */}
-        <div className="vinyl-spin absolute inset-0 rounded-full shadow-[0_0.6rem_1.6rem_rgba(0,0,0,0.55)]"
-          style={{ background: 'repeating-radial-gradient(circle at 50% 50%, #0c0c0c 0 0.11rem, #1b1b1b 0.11rem 0.2rem), #111' }}>
+        {/* the record: grooves, the cover as its label, a spindle hole. Only the label turns: spinning the hairline
+            grooves made them shimmer on the wall's screen, and round grooves look the same at any angle anyway. */}
+        <div className="absolute inset-0 rounded-full shadow-[0_0.6rem_1.6rem_rgba(0,0,0,0.55)]"
+          style={{ background: 'repeating-radial-gradient(circle at 50% 50%, #101010 0 0.16rem, #1a1a1a 0.2rem 0.32rem, #101010 0.36rem), #111' }}>
           <div className="absolute inset-[26%] rounded-full overflow-hidden bg-paper ring-[0.2rem] ring-black/60">
-            {song.cover && <img src={song.cover} alt="" className="w-full h-full object-cover" />}
+            {song.cover && <img src={song.cover} alt="" className="vinyl-spin w-full h-full object-cover" />}
           </div>
           <div className="absolute left-1/2 top-1/2 w-[4%] h-[4%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a0a0a]" />
         </div>
