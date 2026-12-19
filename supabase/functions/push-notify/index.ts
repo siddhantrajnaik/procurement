@@ -89,6 +89,8 @@ async function bookingReminders() {
     const [h, m] = String(t).split(':').map(Number);
     return h * 60 + m - minutes;
   };
+  // Only today's bookings: the after-midnight part of an overnight booking is dated tomorrow, so it never sends a
+  // second reminder.
   const soon = (rows ?? []).filter((b) => b.booked_by && startsIn(b.start_time) > 0 && startsIn(b.start_time) <= 20);
   let sent = 0;
   if (soon.length) {

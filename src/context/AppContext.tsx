@@ -117,7 +117,7 @@ interface AppContextType {
   bookings: Booking[];
   addBookableItem: (input: NewBookableItemInput) => Promise<boolean>;
   removeBookableItem: (itemId: string) => Promise<void>;
-  createBooking: (input: NewBookingInput) => Promise<boolean>;
+  createBooking: (input: NewBookingInput | NewBookingInput[]) => Promise<boolean>;
   cancelBooking: (bookingId: string) => Promise<void>;
 }
 
@@ -1044,11 +1044,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const createBookingCb = useCallback(
-    async (input: NewBookingInput) => {
+    async (input: NewBookingInput | NewBookingInput[]) => {
       const user = currentUserRef.current;
       if (!user) return false;
       return run(async () => {
-        await api.createBooking(input, user.id);
+        // An overnight booking comes as two parts, saved together so it is never left half booked.
+        if (Array.isArray(input)) await api.createBookings(input, user.id);
+        else await api.createBooking(input, user.id);
         showToastRef.current('Slot booked.', 'success');
       }, 'Could not create booking.');
     },

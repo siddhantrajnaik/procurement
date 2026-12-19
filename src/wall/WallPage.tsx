@@ -403,6 +403,8 @@ function Bookings({ board, now }: { board: Board | null; now: Date }) {
                       h % 2 === 0 && <span key={h} className="absolute top-0 bottom-0 w-px bg-white/[0.06]" style={{ left: pct(h) }} />
                     ))}
                     {mine.map((b, i) => {
+                      // Overnight parts (until midnight, or from midnight) can fall outside the 7 AM–9 PM strip.
+                      if (hours(b.end) <= DAY_START || hours(b.start) >= DAY_END) return null;
                       const start = Math.max(DAY_START, hours(b.start));
                       const left = ((start - DAY_START) / span) * 100;
                       const width = Math.max(4, ((Math.min(DAY_END, hours(b.end)) - start) / span) * 100);

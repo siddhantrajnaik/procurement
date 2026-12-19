@@ -1813,6 +1813,23 @@ export async function createBooking(
   return toBooking(row);
 }
 
+/** Several parts in one insert (an overnight booking): the overlap check runs on each, and if one clashes none is saved. */
+export async function createBookings(inputs: NewBookingInput[], userId: string): Promise<void> {
+  unwrap(
+    await supabase
+      .from('bookings')
+      .insert(inputs.map((input) => ({
+        item_id: input.itemId,
+        booked_by: userId,
+        date: input.date,
+        start_time: input.startTime,
+        end_time: input.endTime,
+        purpose: input.purpose || '',
+      })))
+      .select('id')
+  );
+}
+
 export async function cancelBooking(bookingId: string): Promise<void> {
   unwrap(
     await supabase

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Moon, Plus, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import { BookableItem } from '../types';
@@ -7,19 +7,10 @@ import { avatarClasses } from '../lib/accent';
 import { addDaysISO, initialOf, todayISO } from '../lib/format';
 import { AddBookingModal } from './AddBookingModal';
 import { ConfirmModal } from './ConfirmModal';
+import { DAY_MIN, fmtMin, fmtTime, overnightPartner, toMin } from '../lib/bookingTime';
 
-const HOURS = Array.from({ length: 15 }, (_, i) => i + 7);
-
-function formatHour(h: number): string {
-  if (h === 0) return '12 AM';
-  if (h < 12) return `${h} AM`;
-  if (h === 12) return '12 PM';
-  return `${h - 12} PM`;
-}
-
-function parseHour(time: string): number {
-  return parseInt(time.split(':')[0], 10);
-}
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const ROW = 52; // px per hour
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-IN', {
@@ -41,6 +32,8 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
   const [date, setDate] = useState(todayISO());
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  const [tappedHour, setTappedHour] = useState<number | undefined>(undefined);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const dayBookings = useMemo(
     () =>
@@ -51,7 +44,18 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
   );
 
   const isToday = date === todayISO();
-  const currentHour = new Date().getHours();
+  const now = new Date();
+  const currentHour = now.getHours();
+  const nowMin = currentHour * 60 + now.getMinutes();
+
+  // The day runs midnight to midnight; open it at 7 AM (or an hour before now, today) so the usual hours are in view.
+  useEffect(() => {
+    const h = isToday ? Math.max(0, Math.min(currentHour - 1, 7)) : 7;
+    gridRef.current?.scrollTo({ top: h * ROW });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date]);
+
+  const openAt = (h?: number) => { setTappedHour(h); setIsBookOpen(true); };
 
   return (
     <div className="flex flex-col h-full">
@@ -71,7 +75,7 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
           )}
         </div>
         <button
-          onClick={() => setIsBookOpen(true)}
+          onClick={() => openAt(undefined)}
           className="flex items-center gap-1 px-3 py-1.5 bg-violet-600 text-white rounded-md hover:bg-violet-700 transition-colors font-medium text-xs"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -113,102 +117,77 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
         </div>
       )}
 
-      {/* Time grid */}
-      <div className="flex-1 overflow-y-auto px-4 py-2">
-        <div className="relative">
+      {/* Time grid: hour rows to tap, bookings laid over them to the minute */}
+      <div ref={gridRef} className="flex-1 overflow-y-auto px-4 py-2">
+        <div className="relative" style={{ height: 24 * ROW }}>
           {HOURS.map((h) => {
-            const booking = dayBookings.find(
-              (b) => parseHour(b.startTime) <= h && parseHour(b.endTime) > h
+            const isPast = isToday && (h + 1) * 60 <= nowMin;
+            const taken = dayBookings.some((b) => toMin(b.startTime) < (h + 1) * 60 && toMin(b.endTime) > h * 60);
+            return (
+              <div key={h} className={`absolute inset-x-0 flex border-b border-[#1a1a1a] ${isPast ? 'opacity-40' : ''}`} style={{ top: h * ROW, height: ROW }}>
+                <div className="w-16 shrink-0 pr-2 pt-1 text-right">
+                  <span className="text-[10px] font-mono text-gray-500">{fmtMin(h * 60)}</span>
+                </div>
+                {!taken && !isPast && (
+                  <button type="button" aria-label={`Book from ${fmtMin(h * 60)}`} onClick={() => openAt(h)}
+                    className="flex-1 hover:bg-violet-500/5 rounded cursor-pointer transition-colors" />
+                )}
+              </div>
             );
-            const isBookingStart = booking && parseHour(booking.startTime) === h;
-            const bookingSpan = booking
-              ? parseHour(booking.endTime) - parseHour(booking.startTime)
-              : 0;
-            const isPast = isToday && h < currentHour;
+          })}
 
+          {dayBookings.map((booking) => {
+            const s0 = toMin(booking.startTime);
+            const e0 = toMin(booking.endTime);
+            const mine = booking.bookedBy?.id === currentUser?.id;
+            const fromYesterday = s0 === 0 && !!overnightPartner(booking, bookings, addDaysISO);
+            const intoTomorrow = e0 >= DAY_MIN && !!overnightPartner(booking, bookings, addDaysISO);
+            const short = e0 - s0 < 45;
             return (
               <div
-                key={h}
-                className={`flex items-stretch min-h-[52px] border-b border-[#1a1a1a] ${isPast ? 'opacity-40' : ''}`}
+                key={booking.id}
+                className={`absolute left-16 right-0 rounded-lg px-3 ${short ? 'py-0.5' : 'py-2'} z-10 border overflow-hidden group ${mine ? 'cursor-pointer' : ''}`}
+                style={{
+                  top: (s0 / 60) * ROW,
+                  height: Math.max(20, ((e0 - s0) / 60) * ROW - 2),
+                  backgroundColor: item.color + '20',
+                  borderColor: item.color + '40',
+                }}
+                onClick={() => { if (mine) setCancelTarget(booking.id); }}
               >
-                {/* Hour label */}
-                <div className="w-16 shrink-0 pr-2 pt-1 text-right">
-                  <span className="text-[10px] font-mono text-gray-500">
-                    {formatHour(h)}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex items-center gap-1.5">
+                    {booking.bookedBy && (
+                      <div className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${avatarClasses(booking.bookedBy.accent)}`}>
+                        {initialOf(booking.bookedBy.name, booking.bookedBy.handle)}
+                      </div>
+                    )}
+                    <span className="text-xs font-bold text-white truncate">{booking.bookedBy?.name ?? 'Unknown'}</span>
+                    {(fromYesterday || intoTomorrow) && <Moon className="w-3 h-3 text-violet-300 shrink-0" aria-label="Overnight" />}
+                  </div>
+                  <span className="text-[9px] font-mono text-gray-500 shrink-0 mt-0.5">
+                    {fromYesterday ? 'from last night' : fmtTime(booking.startTime)}–{intoTomorrow ? 'next morning' : fmtTime(booking.endTime)}
                   </span>
                 </div>
-
-                {/* Slot */}
-                <div className="flex-1 relative">
-                  {isBookingStart && booking && (
-                    <div
-                      className="absolute inset-x-0 top-0 rounded-lg px-3 py-2 z-10 border cursor-pointer group"
-                      style={{
-                        height: `${bookingSpan * 52}px`,
-                        backgroundColor: item.color + '20',
-                        borderColor: item.color + '40',
-                      }}
-                      onClick={() => {
-                        if (booking.bookedBy?.id === currentUser?.id) {
-                          setCancelTarget(booking.id);
-                        }
-                      }}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            {booking.bookedBy && (
-                              <div
-                                className={`w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 ${avatarClasses(booking.bookedBy.accent)}`}
-                              >
-                                {initialOf(booking.bookedBy.name, booking.bookedBy.handle)}
-                              </div>
-                            )}
-                            <span className="text-xs font-bold text-white truncate">
-                              {booking.bookedBy?.name ?? 'Unknown'}
-                            </span>
-                          </div>
-                          {booking.purpose && (
-                            <p className="text-[10px] text-gray-400 mt-0.5 truncate">
-                              {booking.purpose}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-[9px] font-mono text-gray-500 shrink-0 mt-0.5">
-                          {formatHour(parseHour(booking.startTime))}–{formatHour(parseHour(booking.endTime))}
-                        </span>
-                      </div>
-                      {booking.bookedBy?.id === currentUser?.id && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCancelTarget(booking.id);
-                          }}
-                          className="absolute top-1 right-1 p-0.5 rounded-full bg-black/40 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {!booking && !isPast && (
-                    <div
-                      className="absolute inset-0 hover:bg-violet-500/5 rounded cursor-pointer transition-colors"
-                      onClick={() => setIsBookOpen(true)}
-                    />
-                  )}
-                </div>
+                {booking.purpose && !short && (
+                  <p className="text-[10px] text-gray-400 mt-0.5 truncate">{booking.purpose}</p>
+                )}
+                {mine && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setCancelTarget(booking.id); }}
+                    aria-label="Cancel booking"
+                    className="absolute top-1 right-1 p-0.5 rounded-full bg-black/40 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
             );
           })}
 
           {/* Current time indicator */}
-          {isToday && currentHour >= 7 && currentHour <= 21 && (
-            <div
-              className="absolute left-16 right-0 h-0.5 bg-red-500 z-20 pointer-events-none"
-              style={{ top: `${(currentHour - 7) * 52 + (new Date().getMinutes() / 60) * 52}px` }}
-            >
+          {isToday && (
+            <div className="absolute left-16 right-0 h-0.5 bg-red-500 z-20 pointer-events-none" style={{ top: (nowMin / 60) * ROW }}>
               <div className="absolute -left-1.5 -top-1 w-3 h-3 rounded-full bg-red-500" />
             </div>
           )}
@@ -219,17 +198,25 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
         isOpen={isBookOpen}
         item={item}
         date={date}
+        startHour={tappedHour}
         onClose={() => setIsBookOpen(false)}
       />
 
       <ConfirmModal
         open={cancelTarget !== null}
         title="Cancel Booking"
-        message="Are you sure you want to cancel this booking?"
+        message={cancelTarget && (() => { const b = bookings.find((x) => x.id === cancelTarget); return b && overnightPartner(b, bookings, addDaysISO); })()
+          ? "Cancel this overnight booking? Both parts, before and after midnight, will be cancelled."
+          : "Are you sure you want to cancel this booking?"}
         confirmLabel="Cancel Booking"
         busyLabel="Cancelling…"
         onConfirm={async () => {
-          if (cancelTarget) await cancelBooking(cancelTarget);
+          if (cancelTarget) {
+            const b = bookings.find((x) => x.id === cancelTarget);
+            const partner = b && overnightPartner(b, bookings, addDaysISO);
+            await cancelBooking(cancelTarget);
+            if (partner) await cancelBooking(partner.id);
+          }
           setCancelTarget(null);
         }}
         onCancel={() => setCancelTarget(null)}

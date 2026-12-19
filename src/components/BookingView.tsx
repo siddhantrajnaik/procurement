@@ -7,14 +7,10 @@ import { AddBookableItemModal } from './AddBookableItemModal';
 import { BookingDayView } from './BookingDayView';
 import { ConfirmModal } from './ConfirmModal';
 import { todayISO } from '../lib/format';
+import { fmtTime } from '../lib/bookingTime';
 
-function formatHour(time: string): string {
-  const h = parseInt(time.split(':')[0], 10);
-  if (h === 0) return '12 AM';
-  if (h < 12) return `${h} AM`;
-  if (h === 12) return '12 PM';
-  return `${h - 12} PM`;
-}
+// To the minute: 9:30 AM, and 'midnight' for the end of an overnight evening part.
+const formatHour = fmtTime;
 
 interface Props {
   onBack: () => void;
