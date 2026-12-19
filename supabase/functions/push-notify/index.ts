@@ -1,6 +1,7 @@
 // Sends real push notifications (they arrive with the app closed). Called by the database (migration 0042):
 //   { kind: 'order', id }  when an order moves to ordered / in transit / partly delivered / delivered
 //   { kind: 'bookings' }   every 5 minutes, to remind people whose booking starts within 20 minutes
+//   { kind: 'test', handle } a test message to one person (needs the wall key in the x-wall-key header)
 // It works out who to tell from the database itself, and logs what it sent, so calling it again never sends twice.
 // Deploy with "Verify JWT" off. Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -121,6 +122,23 @@ Deno.serve(async (req) => {
   try {
     if (body.kind === 'order' && typeof body.id === 'string' && /^[0-9a-f-]{36}$/i.test(body.id)) return json(await orderUpdate(body.id));
     if (body.kind === 'bookings') return json(await bookingReminders());
+    // A test message to one person, only with the wall screen's private key (a project secret), so no one else can send it.
+    if (body.kind === 'test') {
+      const key = (Deno.env.get('WALL_KEY') ?? '').trim();
+      if (!key || req.headers.get('x-wall-key') !== key) return json({ error: 'Not allowed.' }, 401);
+      const handle = typeof (body as { handle?: unknown }).handle === 'string' ? (body as { handle: string }).handle : '';
+      const { data: p } = await db.from('profiles').select('id, name').eq('handle', handle).maybeSingle();
+      if (!p) return json({ error: 'No such person.' }, 404);
+      const { count } = await db.from('push_subscriptions').select('endpoint', { count: 'exact', head: true }).eq('user_id', p.id);
+      const sent = await send(p.id as string, {
+        title: 'MB Lab notifications work',
+        body: `Hi ${String(p.name).split(' ')[0]}, this is a test. You will get order updates and booking reminders like this.`,
+        tag: 'test',
+        url: './',
+        ttl: 3600,
+      });
+      return json({ phones: count ?? 0, sent });
+    }
     return json({ error: 'Unknown kind.' }, 400);
   } catch (e) {
     return json({ error: String(e) }, 500);
