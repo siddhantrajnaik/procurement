@@ -127,7 +127,7 @@ export const AddBookingModal: React.FC<Props> = ({ isOpen, item, date, startHour
   };
 
   const summary = overnight
-    ? `${dayName(date)} ${fmtMin(start)} → ${dayName(nextDay)} ${fmtMin(end)}`
+    ? `${fmtMin(start)} → ${fmtMin(end)} next day`
     : `${fmtMin(start)} – ${fmtMin(end)}`;
 
   return (
@@ -185,7 +185,7 @@ export const AddBookingModal: React.FC<Props> = ({ isOpen, item, date, startHour
             {!valid && (
               <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs font-medium">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                {overnight ? 'An overnight booking ends the next morning, before it started.' : 'End time must be after the start. Running past midnight? Tick Overnight.'}
+                {overnight ? 'Overnight ends the next morning: pick an end time earlier than the start.' : 'End time must be after the start. Running past midnight? Tick Overnight.'}
               </div>
             )}
 

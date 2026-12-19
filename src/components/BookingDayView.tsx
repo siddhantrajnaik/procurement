@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Moon, Plus, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
@@ -9,8 +9,8 @@ import { AddBookingModal } from './AddBookingModal';
 import { ConfirmModal } from './ConfirmModal';
 import { DAY_MIN, fmtMin, fmtTime, overnightPartner, toMin } from '../lib/bookingTime';
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const ROW = 52; // px per hour
+const EARLY = 6; // the grid starts at 6 AM; the small hours open on a tap, or by themselves when something is booked then
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-IN', {
@@ -33,7 +33,7 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
   const [isBookOpen, setIsBookOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const [tappedHour, setTappedHour] = useState<number | undefined>(undefined);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const [showEarly, setShowEarly] = useState(false);
 
   const dayBookings = useMemo(
     () =>
@@ -48,12 +48,10 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
   const currentHour = now.getHours();
   const nowMin = currentHour * 60 + now.getMinutes();
 
-  // The day runs midnight to midnight; open it at 7 AM (or an hour before now, today) so the usual hours are in view.
-  useEffect(() => {
-    const h = isToday ? Math.max(0, Math.min(currentHour - 1, 7)) : 7;
-    gridRef.current?.scrollTo({ top: h * ROW });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date]);
+  const early = showEarly || dayBookings.some((b) => toMin(b.startTime) < EARLY * 60);
+  const first = early ? 0 : EARLY; // first hour on the grid
+  const hours = Array.from({ length: 24 - first }, (_, i) => first + i);
+  const y = (min: number) => ((min - first * 60) / 60) * ROW;
 
   const openAt = (h?: number) => { setTappedHour(h); setIsBookOpen(true); };
 
@@ -118,13 +116,19 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
       )}
 
       {/* Time grid: hour rows to tap, bookings laid over them to the minute */}
-      <div ref={gridRef} className="flex-1 overflow-y-auto px-4 py-2">
-        <div className="relative" style={{ height: 24 * ROW }}>
-          {HOURS.map((h) => {
+      <div className="flex-1 overflow-y-auto px-4 py-2">
+        {!early && (
+          <button type="button" onClick={() => setShowEarly(true)}
+            className="w-full mb-1 py-1.5 rounded-lg text-[11px] font-semibold text-violet-300 hover:bg-violet-500/10">
+            Show 12 AM – 6 AM
+          </button>
+        )}
+        <div className="relative" style={{ height: hours.length * ROW }}>
+          {hours.map((h) => {
             const isPast = isToday && (h + 1) * 60 <= nowMin;
             const taken = dayBookings.some((b) => toMin(b.startTime) < (h + 1) * 60 && toMin(b.endTime) > h * 60);
             return (
-              <div key={h} className={`absolute inset-x-0 flex border-b border-[#1a1a1a] ${isPast ? 'opacity-40' : ''}`} style={{ top: h * ROW, height: ROW }}>
+              <div key={h} className={`absolute inset-x-0 flex border-b border-[#1a1a1a] ${isPast ? 'opacity-40' : ''}`} style={{ top: (h - first) * ROW, height: ROW }}>
                 <div className="w-16 shrink-0 pr-2 pt-1 text-right">
                   <span className="text-[10px] font-mono text-gray-500">{fmtMin(h * 60)}</span>
                 </div>
@@ -148,7 +152,7 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
                 key={booking.id}
                 className={`absolute left-16 right-0 rounded-lg px-3 ${short ? 'py-0.5' : 'py-2'} z-10 border overflow-hidden group ${mine ? 'cursor-pointer' : ''}`}
                 style={{
-                  top: (s0 / 60) * ROW,
+                  top: y(s0),
                   height: Math.max(20, ((e0 - s0) / 60) * ROW - 2),
                   backgroundColor: item.color + '20',
                   borderColor: item.color + '40',
@@ -186,8 +190,8 @@ export const BookingDayView: React.FC<Props> = ({ item, onBack }) => {
           })}
 
           {/* Current time indicator */}
-          {isToday && (
-            <div className="absolute left-16 right-0 h-0.5 bg-red-500 z-20 pointer-events-none" style={{ top: (nowMin / 60) * ROW }}>
+          {isToday && nowMin >= first * 60 && (
+            <div className="absolute left-16 right-0 h-0.5 bg-red-500 z-20 pointer-events-none" style={{ top: y(nowMin) }}>
               <div className="absolute -left-1.5 -top-1 w-3 h-3 rounded-full bg-red-500" />
             </div>
           )}
