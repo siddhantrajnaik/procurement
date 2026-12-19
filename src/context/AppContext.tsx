@@ -9,7 +9,8 @@ import React, {
 } from 'react';
 import confetti from 'canvas-confetti';
 import * as api from '../lib/api';
-import { showBrowserNotification } from '../lib/notify';
+import { isNotificationEnabled, showBrowserNotification } from '../lib/notify';
+import { subscribePush } from '../lib/push';
 import { readStored, writeStored } from '../lib/storage';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useAuth } from './AuthContext';
@@ -215,6 +216,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const showToastRef = useRef(showToast);
   showToastRef.current = showToast;
+
+  // Anyone whose bell is already on gets real pushes too, tied to whoever is signed in on this phone.
+  // Nothing is asked here: this only runs once permission was given. The PI and the guest never get pushes.
+  useEffect(() => {
+    if (!currentUser || currentUser.role === 'pi' || currentUser.role === 'guest') return;
+    if (!isNotificationEnabled()) return;
+    void subscribePush(currentUser.id).catch(() => { /* try again next time the app opens */ });
+  }, [currentUser]);
 
   const NOTIF_KEY = currentUser ? `procure.notif.${currentUser.id}` : '';
 

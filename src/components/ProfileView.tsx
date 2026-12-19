@@ -23,6 +23,7 @@ import { SampleInventoryView } from './SampleInventoryView';
 import { GuestLogView } from './GuestLogView';
 import { ScrollLock } from '../lib/useScrollLock';
 import { isNotificationSupported, isNotificationEnabled, requestNotificationPermission, disableNotifications } from '../lib/notify';
+import { needsHomeScreenFirst, subscribePush, unsubscribePush } from '../lib/push';
 import { isSoundEnabled, setSoundEnabled, playSound } from '../lib/sound';
 import { isAssistantVoiceOn, setAssistantVoiceOn } from '../lib/assistantVoice';
 import { Link } from 'lucide-react';
@@ -209,20 +210,31 @@ export const ProfileView: React.FC = () => {
               </span>
             </button>
 
-            {isNotificationSupported() && (
+            {(isNotificationSupported() || needsHomeScreenFirst()) && (
               <button
                 onClick={async () => {
                   if (notifOn) {
                     disableNotifications();
                     setNotifOn(false);
-                    showToast('Notifications disabled.', 'info');
+                    void unsubscribePush().catch(() => { /* already gone */ });
+                    showToast('Notifications off.', 'info');
                   } else {
+                    if (needsHomeScreenFirst()) {
+                      showToast('On iPhone: tap Share, then Add to Home Screen. Open MB Lab from that icon and turn this on there.', 'info');
+                      return;
+                    }
                     const granted = await requestNotificationPermission();
-                    if (granted) {
-                      setNotifOn(true);
-                      showToast('Notifications enabled!', 'success');
-                    } else {
-                      showToast('Notification permission was denied by your browser.', 'error');
+                    if (!granted) {
+                      showToast('Notifications are blocked for this site. Allow them in your browser settings, then try again.', 'error');
+                      return;
+                    }
+                    setNotifOn(true);
+                    // Real pushes too, so order updates and booking reminders arrive with the app closed.
+                    try {
+                      const ok = await subscribePush(currentUser.id);
+                      showToast(ok ? 'Notifications on. You will get order updates and booking reminders, even with the app closed.' : 'Notifications on while the app is open.', 'success');
+                    } catch {
+                      showToast('Notifications on while the app is open. Could not set up phone alerts, try again later.', 'info');
                     }
                   }
                 }}
