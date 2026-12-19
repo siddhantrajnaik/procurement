@@ -16,6 +16,8 @@ interface AuthContextType {
   login: (userId: string) => void;
   logout: () => void;
   verifyAdminPin: (pin: string) => Promise<boolean>;
+  /** This person's own PIN, or the shared lab PIN if they have none. */
+  verifyUserPin: (userId: string, pin: string) => Promise<boolean>;
   patchUser: (userId: string, patch: Partial<User>) => void;
 }
 
@@ -151,6 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     login,
     logout,
     verifyAdminPin: api.verifyAdminPin,
+    verifyUserPin: api.verifyUserPin,
     patchUser,
   }), [allUsers, usersLoading, usersError, loadUsers, currentUser, login, logout, patchUser]);
 

@@ -718,6 +718,37 @@ export async function verifyAdminPin(pin: string): Promise<boolean> {
   return data === true;
 }
 
+const missingFn = (m: string) => /function .* does not exist|could not find the function/i.test(m);
+
+/** Login: this person's own PIN, or the shared lab PIN if they have none (migration 0043). */
+export async function verifyUserPin(userId: string, pin: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('verify_user_pin', { p_user: userId, p_pin: pin });
+  if (error) {
+    if (missingFn(error.message)) return verifyAdminPin(pin); // before 0043 is run: the shared PIN, as before
+    throw new Error(error.message);
+  }
+  return data === true;
+}
+
+/** Siddhant sets someone's own 4-digit PIN, or resets it (null) so they use the lab PIN again. */
+export async function setMemberPin(actorId: string, actorPin: string, targetId: string, newPin: string | null): Promise<void> {
+  const { error } = await supabase.rpc('set_member_pin', { p_actor: actorId, p_pin: actorPin, p_target: targetId, p_new: newPin });
+  if (error) throw new Error(missingFn(error.message) ? 'Personal PINs need a one-time database update (migration 0043).' : error.message);
+}
+
+/** Siddhant changes the shared lab PIN (for anyone without their own). */
+export async function setLabPin(actorId: string, actorPin: string, newPin: string): Promise<void> {
+  const { error } = await supabase.rpc('set_lab_pin', { p_actor: actorId, p_pin: actorPin, p_new: newPin });
+  if (error) throw new Error(missingFn(error.message) ? 'Personal PINs need a one-time database update (migration 0043).' : error.message);
+}
+
+/** Ids of people who have their own PIN (never the PINs themselves). Empty before migration 0043. */
+export async function fetchPeopleWithOwnPin(): Promise<Set<string>> {
+  const { data, error } = await supabase.rpc('people_with_own_pin');
+  if (error) return new Set();
+  return new Set(((data ?? []) as (string | { people_with_own_pin: string })[]).map((x) => (typeof x === 'string' ? x : x.people_with_own_pin)));
+}
+
 /** Adds a new lab member (migration 0037). The database checks the admin PIN and always makes them a lab member. */
 export async function addLabMember(
   pin: string,

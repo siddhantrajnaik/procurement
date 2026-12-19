@@ -49,7 +49,7 @@ let bookingsAppHome = typeof window !== 'undefined' && (/\/book\/(index\.html)?$
 
 export const ProfileView: React.FC = () => {
   const { purchases, inventoryItems, vendors, lostFoundItems, labLists, equipment, bookableItems, bookings } = useApp();
-  const { currentUser, allUsers, login, verifyAdminPin, patchUser } = useAuth();
+  const { currentUser, allUsers, login, verifyUserPin, patchUser } = useAuth();
   const readOnly = useReadOnly();
   const { showToast, pendingProfileView, setPendingProfileView } = useUI();
   const [pendingAdmin, setPendingAdmin] = useState<User | null>(null);
@@ -680,7 +680,7 @@ export const ProfileView: React.FC = () => {
                 if (pin.length < 4 || isChecking) return;
                 setIsChecking(true);
                 try {
-                  const ok = await verifyAdminPin(pin);
+                  const ok = await verifyUserPin(pendingAdmin.id, pin);
                   if (ok) {
                     login(pendingAdmin.id);
                     setPendingAdmin(null);

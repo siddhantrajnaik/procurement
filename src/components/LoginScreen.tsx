@@ -6,7 +6,7 @@ import { initialOf, roleLabel } from '../lib/format';
 import { User } from '../types';
 
 export const LoginScreen: React.FC = () => {
-  const { allUsers, usersLoading, usersError, reloadUsers, login, verifyAdminPin } = useAuth();
+  const { allUsers, usersLoading, usersError, reloadUsers, login, verifyUserPin } = useAuth();
   const { showToast } = useUI();
   const [selectedAdmin, setSelectedAdmin] = useState<User | null>(null);
   const [pin, setPin] = useState('');
@@ -39,7 +39,7 @@ export const LoginScreen: React.FC = () => {
 
     setIsChecking(true);
     try {
-      const ok = await verifyAdminPin(pin);
+      const ok = await verifyUserPin(selectedAdmin.id, pin);
       if (ok) {
         login(selectedAdmin.id);
       } else {
