@@ -18,7 +18,6 @@ import { CreatePurchaseModal } from './components/CreatePurchaseModal';
 import { EditPurchaseModal } from './components/EditPurchaseModal';
 import { AddInventoryItemModal } from './components/AddInventoryItemModal';
 import { NotificationToast } from './components/NotificationToast';
-import { ReminderPrompt } from './components/ReminderPrompt';
 import { LoginScreen } from './components/LoginScreen';
 import { ScrollLock } from './lib/useScrollLock';
 import { AssistantButton } from './components/assistant/Assistant';
@@ -222,7 +221,6 @@ function AppContent() {
       <CreatePurchaseModal />
       <EditPurchaseModal />
       <DeliveryInventoryPrompt />
-      <ReminderPrompt />
       <NotificationToast />
       <AssistantButton />
       <BottomNav />

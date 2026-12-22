@@ -2,12 +2,6 @@ import { ActivityType } from '../types';
 import { readStored, removeStored, writeStored } from './storage';
 
 const NOTIF_PREF_KEY = 'procure.notif.enabled';
-const NOTIF_OFF_KEY = 'procure.notif.turnedOff';
-
-/** They switched the bell off themselves, so the app should not ask again. */
-export function wasTurnedOff(): boolean {
-  return readStored(NOTIF_OFF_KEY) === '1';
-}
 
 export function isNotificationSupported(): boolean {
   return 'Notification' in window;
@@ -27,7 +21,6 @@ export function isNotificationEnabled(): boolean {
 }
 
 export async function requestNotificationPermission(): Promise<boolean> {
-  removeStored(NOTIF_OFF_KEY);
   if (!isNotificationSupported()) return false;
   if (Notification.permission === 'denied') return false;
   if (Notification.permission === 'granted') {
@@ -44,7 +37,6 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 export function disableNotifications(): void {
   removeStored(NOTIF_PREF_KEY);
-  writeStored(NOTIF_OFF_KEY, '1');
 }
 
 const ACTIVITY_BODY: Record<ActivityType, string> = {
