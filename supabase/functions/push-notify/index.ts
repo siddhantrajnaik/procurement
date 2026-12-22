@@ -34,7 +34,8 @@ async function reachable(userIds: string[]): Promise<string[]> {
   return (data ?? []).filter((p) => p.role !== 'pi' && p.role !== 'guest' && !p.left_at).map((p) => p.id as string);
 }
 
-async function send(userId: string, msg: Message): Promise<number> {
+/** Sends to every phone this person has. Failures are logged, and added to `errors` when one is given. */
+async function send(userId: string, msg: Message, errors: string[] = []): Promise<number> {
   const { data: subs } = await db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId);
   let sent = 0;
   for (const s of subs ?? []) {
@@ -48,6 +49,9 @@ async function send(userId: string, msg: Message): Promise<number> {
     } catch (e) {
       // The phone turned notifications off or the app was removed: forget this address.
       const code = (e as { statusCode?: number }).statusCode;
+      const why = `${new URL(s.endpoint).hostname}: ${code ?? ''} ${String((e as { body?: string }).body || e).slice(0, 160)}`;
+      console.error('push failed', why);
+      errors.push(why);
       if (code === 404 || code === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
     }
   }
@@ -132,14 +136,15 @@ Deno.serve(async (req) => {
       const { data: p } = await db.from('profiles').select('id, name').eq('handle', handle).maybeSingle();
       if (!p) return json({ error: 'No such person.' }, 404);
       const { count } = await db.from('push_subscriptions').select('endpoint', { count: 'exact', head: true }).eq('user_id', p.id);
+      const errors: string[] = [];
       const sent = await send(p.id as string, {
         title: 'MB Lab notifications work',
         body: `Hi ${String(p.name).split(' ')[0]}, this is a test. You will get order updates and booking reminders like this.`,
         tag: 'test',
         url: './',
         ttl: 3600,
-      });
-      return json({ phones: count ?? 0, sent });
+      }, errors);
+      return json({ phones: count ?? 0, sent, errors });
     }
     return json({ error: 'Unknown kind.' }, 400);
   } catch (e) {
